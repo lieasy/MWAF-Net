@@ -1,0 +1,33 @@
+# High-quality five-class ZCHSound. The data split is fixed during preparation.
+task: clean_multiclass
+protocol: compact_r0
+model:
+  backbone: compact
+  no_post_fusion: false
+training:
+  epochs: 100
+  min_epochs: 1
+  replicas: 1
+  batch_size: 32
+  optimizer: adam
+  learning_rate: 0.0005
+  weight_decay: 0.00001
+  scheduler: cosine
+  warmup_epochs: 0
+  min_learning_rate: 0.000001
+  plateau_patience: null
+  grad_accum_steps: 1
+  grad_clip_norm: 1.0
+  mixup_alpha: 0.0
+  mixup_probability: 0.0
+  patience: 10
+  loss: cross_entropy
+  label_smoothing: 0.0
+  class_weighting: none
+  sampling: shuffle
+  train_augmentation: false
+  selection: uar
+  selection_unit: segment
+  ema_decay: null
+calibration:
+  enabled: false

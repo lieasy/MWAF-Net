@@ -17,6 +17,7 @@ from .data import TASKS, load_prepared
 from .loss import (FocalLoss, SampleMeanCrossEntropy, inverse_frequency_alpha,
                    mixup_data, mixup_criterion)
 from .model import MWAFNet, MODEL_CONFIG_VERSION
+from .compact import COMPACT_VERSION, CompactMWAFNet
 
 
 DEFAULT_TRAINING = dict(
@@ -249,6 +250,10 @@ class WarmupCosinePlateau:
         t, base = self.t, self.t["learning_rate"]
         if t["scheduler"] == "constant":
             nominal = base
+        elif t["scheduler"] == "cosine":
+            # Match CosineAnnealingLR stepped after each completed training epoch.
+            progress = (epoch - 1) / t["epochs"]
+            nominal = t["min_learning_rate"] + (base - t["min_learning_rate"]) * (1 + math.cos(math.pi * progress)) / 2
         elif epoch <= t["warmup_epochs"] and t["warmup_epochs"]:
             nominal = base * epoch / t["warmup_epochs"]
         else:
@@ -300,7 +305,7 @@ def _validate_training(t):
         raise ValueError("Invalid learning rate or weight decay")
     if not 0 <= t["mixup_probability"] <= 1 or t["mixup_alpha"] < 0 or not 0 <= t["label_smoothing"] < 1:
         raise ValueError("Invalid Mixup or smoothing setting")
-    if t["optimizer"] not in {"adamw", "adam"} or t["scheduler"] not in {"warmup_cosine", "constant"}:
+    if t["optimizer"] not in {"adamw", "adam"} or t["scheduler"] not in {"warmup_cosine", "constant", "cosine"}:
         raise ValueError("Unsupported optimiser or LR schedule")
     if t["sampling"] not in {"shuffle", "class", "hierarchical"}:
         raise ValueError("sampling must be shuffle, class, or hierarchical")
@@ -321,7 +326,13 @@ def _validate_training(t):
 
 
 def _new_model(num_classes, kwargs, factory=None):
-    model = (factory or MWAFNet)(num_classes=num_classes, **kwargs)
+    kwargs = dict(kwargs)
+    if factory is None:
+        backbone = kwargs.pop("backbone", "enhanced")
+        if backbone not in {"compact", "enhanced"}:
+            raise ValueError(f"Unknown backbone: {backbone}")
+        factory = CompactMWAFNet if backbone == "compact" else MWAFNet
+    model = factory(num_classes=num_classes, **kwargs)
     if not hasattr(model, "num_classes"):
         model.num_classes = num_classes
     if model.num_classes != num_classes:
@@ -333,7 +344,7 @@ def _checkpoint_meta(model, config, meta):
     return dict(
         checkpoint_format=CHECKPOINT_FORMAT,
         architecture=model.__class__.__name__,
-        model_config_version=MODEL_CONFIG_VERSION if isinstance(model, MWAFNet) else "custom-factory-v1",
+        model_config_version=getattr(model, "config_version", "custom-factory-v1"),
         model_config=model.configuration() if hasattr(model, "configuration") else config["model"],
         num_classes=len(meta["class_names"]), task=meta["task"], class_names=meta["class_names"],
         config=config, dataset_hashes=meta.get("files", {}),
@@ -485,7 +496,9 @@ def train(config, data_dir, output_dir, seed=42, device="auto", model_factory=No
                      replica_seed_convention="base seed + zero-based replica index",
                      class_names=meta["class_names"], split_seed=meta.get("seed"),
                      dataset_hashes=meta.get("files", {}),
-                     model_config_version=MODEL_CONFIG_VERSION if model_factory is None else "custom-factory-v1",
+                     model_config_version=("custom-factory-v1" if model_factory is not None else
+                                           COMPACT_VERSION if config["model"].get("backbone") == "compact"
+                                           else MODEL_CONFIG_VERSION),
                      torch_version=str(torch.__version__),
                      scope="public manuscript-aligned implementation; historical scores/weights not regenerated",
                      calibration_split="val" if config["calibration"]["enabled"] else None)
@@ -525,8 +538,11 @@ def load_checkpoint(path, device="auto", model_factory=None):
         raise ValueError("Checkpoint task/class mapping is inconsistent")
     if checkpoint["num_classes"] != len(checkpoint["class_names"]):
         raise ValueError("Checkpoint output dimension is inconsistent")
-    if model_factory is None and (checkpoint["architecture"] != "MWAFNet" or checkpoint["model_config_version"] != MODEL_CONFIG_VERSION):
-        raise ValueError("Checkpoint architecture differs; supply its matching model_factory or retrain MWAF-Net")
+    if model_factory is None:
+        compact = checkpoint["model_config"].get("backbone") == "compact"
+        expected = ("CompactMWAFNet", COMPACT_VERSION) if compact else ("MWAFNet", MODEL_CONFIG_VERSION)
+        if (checkpoint["architecture"], checkpoint["model_config_version"]) != expected:
+            raise ValueError("Checkpoint architecture and configuration disagree")
     if not checkpoint.get("members"):
         raise ValueError("Checkpoint has no trained members")
     models = []

@@ -12,7 +12,8 @@
 <nav aria-label="Method topics" class="jump"><a href="#architecture">Architecture</a><a href="#equation-1">Normalisation</a><a href="#equation-2">Initialisation</a><a href="#equation-9">Attention</a><a href="#equation-11">Fusion</a><a href="#equation-13">Loss</a><a href="#equation-15">UAR</a></nav>
 <section id="architecture">
 <h2>Network architecture</h2>
-<figure><a href="assets/figures/architecture.png"><img alt="The WTCN backbone and the six-branch MWAF-Net architecture." decoding="async" height="1528" loading="lazy" src="assets/figures/architecture.png" width="1600"/></a><figcaption>Single-wavelet WTCN and multi-wavelet MWAF-Net. <a href="downloads/figures/architecture.pdf">PDF</a></figcaption></figure>
+<p>The <a href="https://github.com/lieasy/MWAF-Net/blob/main/mwaf/compact.py">compact backbone</a> used for R0 and R5 has 32, 64 and 128 channels per branch. It multiplies two sigmoid attention maps. The diagram and equations below describe the enhanced architecture.</p>
+<figure><a href="assets/figures/architecture.png"><img alt="The WTCN backbone and the six-branch MWAF-Net architecture." decoding="async" height="1528" loading="lazy" src="assets/figures/architecture.png" width="1600"/></a><figcaption>Single-wavelet WTCN and enhanced MWAF-Net with a 64-channel stem. <a href="downloads/figures/architecture.pdf">PDF</a></figcaption></figure>
 </section>
 <section id="mswc">
 <h2>Multi-scale wavelet convolution</h2>

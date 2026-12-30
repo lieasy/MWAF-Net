@@ -7,8 +7,8 @@ def generate_wavelet_kernel(wavelet_name, kernel_size, scale, shift, device=None
    
     if not isinstance(kernel_size, int) or kernel_size < 1:
         raise ValueError("kernel_size must be a positive integer")
-    if eps <= 0:
-        raise ValueError("eps must be positive")
+    if eps < 0:
+        raise ValueError("eps must be nonnegative")
     if not isinstance(scale, torch.Tensor) or not isinstance(shift, torch.Tensor):
         raise TypeError("scale and shift must be tensors shaped [C_out, C_in, 1]")
     if scale.ndim != 3 or scale.shape[-1] != 1 or shift.shape != scale.shape:
@@ -41,4 +41,7 @@ def generate_wavelet_kernel(wavelet_name, kernel_size, scale, shift, device=None
         coefficients = coefficients.view(1, 1, -1).repeat(scale.shape[0], scale.shape[1], 1)
     else:
         raise ValueError(f"Unsupported wavelet family: {wavelet_name}")
-    return coefficients / (torch.linalg.vector_norm(coefficients, dim=-1, keepdim=True) + eps)
+    norm = torch.linalg.vector_norm(coefficients, dim=-1, keepdim=True)
+    if eps == 0 and (norm == 0).any():
+        raise ValueError("Cannot normalise a zero kernel without a stabiliser")
+    return coefficients / (norm + eps)
