@@ -1,4 +1,6 @@
-# Main ZCHSound protocol (Section II-D), not the separate W1-W5 controls.
+# ZCHSound · High-quality five-class (Table III).
+# This public preset uses inverse-frequency weights and shuffled batches.
+# The enhanced multi-class profile in the paper uses balanced sampling.
 task: clean_multiclass
 protocol: zch_main
 implementation_notes:

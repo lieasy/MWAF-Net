@@ -1,0 +1,6 @@
+Rule,Mean threshold,Sensitivity (%),Specificity (%),False negatives,False positives,Referrals
+Fixed,0.500,42.37,86.06,23.4,6.6,23.8
+90% specificity,0.528,38.44,90.31,25.0,4.6,20.2
+80% specificity,0.495,47.34,81.91,21.4,8.6,27.8
+90% sensitivity,0.402,87.71,18.19,5.0,38.8,74.4
+95% sensitivity,0.389,95.07,11.00,2.0,42.2,80.8

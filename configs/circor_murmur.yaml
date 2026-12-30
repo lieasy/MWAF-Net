@@ -1,5 +1,5 @@
-# Shared CirCor baseline/component protocol (Supplement A.2).
-# No strategy here is reserved for MWAF-Net or C5. W1-W5 are separate controls.
+# CirCor Murmur training configuration (Table V).
+# The W and R panels in Table VI use separate protocols.
 task: circor_murmur
 protocol: circor_shared
 implementation_notes:
